@@ -1,52 +1,32 @@
 name: Auto-release on PR merge
-
-on:
-  # This action should be run in workflows triggered by `pull_request_target`
-  # (not by regular `pull_request`!)
-  pull_request_target:
-    branches:
-      # Create a release whenever a PR is merged into one of these branches:
-      - master
-    types:
-      - closed
-  # Allow manually triggering a release via a "Run workflow" button on the
-  # workflow's page. Note that the recent merged PR should still be tagged
-  # with "release" (retroactively if needed) label for 'auto' to actually
-  # mint a release.
-  workflow_dispatch:
-
-
 jobs:
   auto-release:
     runs-on: ubuntu-latest
-    if: >
-      github.event_name == 'workflow_dispatch'
-         || (github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'release'))
+    if: "github.event_name == 'workflow_dispatch'\n   || (github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'release'))\n"
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v2
-        with:
-          fetch-depth: 0
+    - name: Checkout source
+      uses: actions/checkout@v2
+      with:
+        fetch-depth: 0
+    - name: Download auto
+      run: '
 
-      - name: Download auto
-        run: |
+        wget -O- https://github.com/intuit/auto/releases/download/v11.3.0/auto-linux.gz | gunzip > ~/auto
 
-          wget -O- https://github.com/intuit/auto/releases/download/v11.3.0/auto-linux.gz | gunzip > ~/auto
-          chmod a+x ~/auto
+        chmod a+x ~/auto
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '^3.11'
-
-      - name: Install Python dependencies
-        run: python -m pip install build twine
-
-      - name: Create release
-        run: ~/auto shipit
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
-
-# vim:set sts=2:
+        '
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ^3.11
+    - name: Install Python dependencies
+      run: python -m pip install build twine
+    - name: Create release
+      run: ~/auto shipit
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TWINE_USERNAME: __token__
+        TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+'on':
+  workflow_dispatch: null
